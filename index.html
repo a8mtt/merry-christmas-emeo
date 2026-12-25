@@ -159,7 +159,7 @@ async function start3D(){
   const pinkLight=new THREE.PointLight(0xff6686,34,18);pinkLight.position.set(4,3.2,-2);scene.add(pinkLight);
   const tree=new THREE.Group();scene.add(tree);
   const treeCount=9500,treePos=new Float32Array(treeCount*3),treeCol=new Float32Array(treeCount*3);
-  const palette=[0x0a583f,0x0d7550,0x168461,0x24a678,0xffd98c,0xfff0c5];
+  const palette=[0x126b4c,0x16885e,0x22a875,0x39cb8e,0xffd98c,0xfff0c5];
   for(let i=0;i<treeCount;i++){
     const t=i/(treeCount-1),y=.18+t*5.9;
     const angle=rand(0,Math.PI*2),radius=(1-t)*1.92*(.18+.82*Math.sqrt(Math.random()));
@@ -174,8 +174,10 @@ async function start3D(){
   treeGeo.setAttribute('position',new THREE.BufferAttribute(treePos,3));
   treeGeo.setAttribute('color',new THREE.BufferAttribute(treeCol,3));
   treeGeo.setDrawRange(0,0);
-  const treeMat=new THREE.PointsMaterial({size:.043,vertexColors:true,transparent:true,opacity:.96,depthWrite:false,blending:THREE.AdditiveBlending});
+  const treeMat=new THREE.PointsMaterial({size:.066,vertexColors:true,transparent:true,opacity:.99,depthWrite:false,blending:THREE.AdditiveBlending});
   const treePoints=new THREE.Points(treeGeo,treeMat);tree.add(treePoints);
+  const canopy=new THREE.Mesh(new THREE.ConeGeometry(1.94,5.85,56,20,true),new THREE.MeshStandardMaterial({color:0x0b704d,emissive:0x08764b,emissiveIntensity:.72,roughness:.82,metalness:.04,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
+  canopy.position.y=3.12;tree.add(canopy);
   const spiralCount=1150,spiralPos=new Float32Array(spiralCount*3),spiralCol=new Float32Array(spiralCount*3);
   for(let i=0;i<spiralCount;i++){
     const t=i/(spiralCount-1),y=.3+t*5.7,a=t*Math.PI*2*10.5,r=(1-t)*1.98+.035;
@@ -246,7 +248,7 @@ async function start3D(){
       tree.rotation.y+=(targetY-tree.rotation.y)*.055;
       tree.rotation.x+=(targetX-tree.rotation.x)*.055;
       if(!dragging)targetY+=dt*.095;
-      tree.scale.setScalar(.94+Math.sin(elapsed*1.15)*.012);
+      tree.scale.setScalar(.89+Math.sin(elapsed*1.15)*.01);
       star.rotation.y=elapsed*.35;star.rotation.z=Math.sin(elapsed*1.2)*.08;
       goldLight.intensity=88+Math.sin(elapsed*2)*10;
       treeMat.opacity=.8+Math.sin(elapsed*2.5)*.12;
