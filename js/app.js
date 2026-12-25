@@ -53,10 +53,10 @@ async function start3D(){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight,false);
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
  scene=new THREE.Scene();scene.background=new THREE.Color(0x03111d);scene.fog=new THREE.FogExp2(0x03111d,.025);
- camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);
+ camera=new THREE.PerspectiveCamera(innerWidth<600?52:43,innerWidth/innerHeight,.1,100);
  const homePos=new THREE.Vector3(0,3.15,15.5),homeLook=new THREE.Vector3(0,2.8,0);
  const treePosCam=new THREE.Vector3(0,3.15,12.2),treeLook=new THREE.Vector3(0,2.8,0);
- const giftPosCam=new THREE.Vector3(0,2.5,8.8),giftLook=new THREE.Vector3(0,1.1,2.2);
+ const giftPosCam=new THREE.Vector3(0,2.5,8.0),giftLook=new THREE.Vector3(0,1.1,2.2);
  camera.position.copy(homePos);camera.lookAt(homeLook);
  let cameraGoal=homePos.clone(),lookGoal=homeLook.clone(),lookNow=homeLook.clone();
  scene.add(new THREE.AmbientLight(0xb7d9ff,1.05));
@@ -64,9 +64,9 @@ async function start3D(){
  const tealLight=new THREE.PointLight(0x36d9b1,38,20);tealLight.position.set(-4,2.8,3);scene.add(tealLight);
  const pinkLight=new THREE.PointLight(0xff6686,34,18);pinkLight.position.set(4,3.2,-2);scene.add(pinkLight);
 
- const tree=new THREE.Group();scene.add(tree);
+ const tree=new THREE.Group();tree.visible=false;scene.add(tree);
  const treeCount=9500,treePos=new Float32Array(treeCount*3),treeCol=new Float32Array(treeCount*3);
- const palette=[0x126b4c,0x16885e,0x22a875,0x39cb8e,0xffd98c,0xfff0c5];
+ const palette=[0x0b4935,0x116548,0x17734f,0x25825a,0xd1ad70,0xf2dfb6];
  for(let i=0;i<treeCount;i++){
   const t=i/(treeCount-1),y=.18+t*5.9,a=rand(0,Math.PI*2),r=(1-t)*1.92*(.18+.82*Math.sqrt(Math.random()));
   treePos[i*3]=Math.cos(a)*r;treePos[i*3+1]=y;treePos[i*3+2]=Math.sin(a)*r;
@@ -74,7 +74,7 @@ async function start3D(){
   treeCol[i*3]=c.r;treeCol[i*3+1]=c.g;treeCol[i*3+2]=c.b;
  }
  const treeGeo=new THREE.BufferGeometry();treeGeo.setAttribute('position',new THREE.BufferAttribute(treePos,3));treeGeo.setAttribute('color',new THREE.BufferAttribute(treeCol,3));treeGeo.setDrawRange(0,0);
- const treeMat=new THREE.PointsMaterial({size:.066,vertexColors:true,transparent:true,opacity:.99,depthWrite:false,blending:THREE.AdditiveBlending});
+ const treeMat=new THREE.PointsMaterial({size:.055,vertexColors:true,transparent:true,opacity:.94,depthWrite:false,blending:THREE.AdditiveBlending});
  tree.add(new THREE.Points(treeGeo,treeMat));
  const canopy=new THREE.Mesh(new THREE.ConeGeometry(1.94,5.85,56,20,true),new THREE.MeshStandardMaterial({color:0x0b704d,emissive:0x08764b,emissiveIntensity:.72,roughness:.82,metalness:.04,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
  canopy.position.y=3.12;tree.add(canopy);
@@ -95,11 +95,33 @@ async function start3D(){
   new THREE.MeshStandardMaterial({color:0xb3dfff,metalness:.8,roughness:.16,emissive:0x173b66,emissiveIntensity:.6})
  ];
  for(let i=0;i<32;i++){const y=rand(.7,5.55),a=rand(0,Math.PI*2),r=(1-y/6.2)*1.9;const ball=new THREE.Mesh(new THREE.SphereGeometry(rand(.055,.105),12,10),ornamentMats[i%ornamentMats.length]);ball.position.set(Math.cos(a)*r,y,Math.sin(a)*r);tree.add(ball)}
+ // Dây đèn nhiều màu quấn quanh cây thông; từng bóng nhấp nháy lệch nhịp.
+ const lightBulbs=[];
+ const bulbPalette=[0xff526d,0xffd77d,0x72e6cb,0x9acfff,0xe2b6ff];
+ for(let i=0;i<54;i++){
+  const t=(i+.5)/54,y=.38+t*5.52,a=t*Math.PI*2*9.4,r=(1-y/6.2)*1.94+.075;
+  const color=bulbPalette[i%bulbPalette.length];
+  const material=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.85,metalness:.22,roughness:.2});
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.052,10,8),material);
+  bulb.position.set(Math.cos(a)*r,y,Math.sin(a)*r);tree.add(bulb);
+  lightBulbs.push({material,phase:rand(0,Math.PI*2),speed:rand(1.8,3.2)});
+  if(i%9===0){const glow=new THREE.PointLight(color,1.5,1.15);glow.position.copy(bulb.position);tree.add(glow);lightBulbs.push({light:glow,phase:rand(0,Math.PI*2),speed:rand(1.8,3.2)});}
+ }
+
  const floorPos=new Float32Array(5500*3),floorColors=new Float32Array(5500*3);
  for(let i=0;i<5500;i++){const a=rand(0,Math.PI*2),r=Math.sqrt(Math.random())*17;floorPos[i*3]=Math.cos(a)*r;floorPos[i*3+1]=rand(-.12,.04);floorPos[i*3+2]=Math.sin(a)*r-1;const c=new THREE.Color(i%11===0?0xffd79a:0x9acbd5);floorColors[i*3]=c.r;floorColors[i*3+1]=c.g;floorColors[i*3+2]=c.b}
  const floorGeo=new THREE.BufferGeometry();floorGeo.setAttribute('position',new THREE.BufferAttribute(floorPos,3));floorGeo.setAttribute('color',new THREE.BufferAttribute(floorColors,3));scene.add(new THREE.Points(floorGeo,new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,opacity:.68,depthWrite:false})));
  const skyPos=new Float32Array(700*3);for(let i=0;i<700;i++){skyPos[i*3]=rand(-17,17);skyPos[i*3+1]=rand(-1,13);skyPos[i*3+2]=rand(-14,-7)}
  const skyGeo=new THREE.BufferGeometry();skyGeo.setAttribute('position',new THREE.BufferAttribute(skyPos,3));scene.add(new THREE.Points(skyGeo,new THREE.PointsMaterial({color:0xcceaff,size:.035,transparent:true,opacity:.8})));
+ // Sao băng mảnh xuất hiện ngẫu nhiên phía sau cây thông.
+ const shootingStars=[];
+ for(let i=0;i<3;i++){
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+  const material=new THREE.LineBasicMaterial({color:[0xffe6b0,0xc9efff,0xffc9de][i],transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+  const line=new THREE.Line(geometry,material);line.visible=false;scene.add(line);
+  shootingStars.push({line,x:0,y:0,z:0,vx:0,vy:0,life:0,wait:rand(.8,4)});
+ }
+
  const snowCount=1400,snowPos=new Float32Array(snowCount*3),snowVel=new Float32Array(snowCount);
  for(let i=0;i<snowCount;i++){snowPos[i*3]=rand(-10,10);snowPos[i*3+1]=rand(-1,11);snowPos[i*3+2]=rand(-7,8);snowVel[i]=rand(.3,1.25)}
  const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));scene.add(new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xeaf9ff,size:.045,transparent:true,opacity:.85,depthWrite:false})));
@@ -243,13 +265,13 @@ async function start3D(){
  const stopDrag=()=>{dragging=false;world.classList.remove('dragging')};
  world.addEventListener('pointerup',stopDrag);world.addEventListener('pointercancel',stopDrag);world.addEventListener('lostpointercapture',stopDrag);
  function moveCamera(pos,look){cameraGoal.copy(pos);lookGoal.copy(look)}
- function resize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.fov=w<600?48:43;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(w,h,false)}
+ function resize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.fov=w<600?52:43;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(w,h,false)}
  addEventListener('resize',resize);
  function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04),elapsed=clock.elapsedTime;
   camera.position.lerp(cameraGoal,.035);lookNow.lerp(lookGoal,.04);camera.lookAt(lookNow);
-  sleighTeam.visible=(stage==='intro'||stage==='tree');
+  sleighTeam.visible=(stage==='intro');
   if(!reduceMotion){
    // Đoàn xe bay ngang bầu trời; các chân tuần lộc đung đưa theo nhịp.
    sleighTeam.position.x=6.8-((elapsed*1.15)%27);
@@ -261,6 +283,11 @@ async function start3D(){
    if(treeStarted)build=Math.min(1,build+dt*.34);
    tree.rotation.y+=(targetY-tree.rotation.y)*.055;if(!dragging&&stage==='tree'&&treeRotationEnabled)targetY+=dt*.095;
    tree.rotation.x+=(targetX-tree.rotation.x)*.055;tree.scale.setScalar(tree.scale.x+(treeScaleTarget-tree.scale.x)*.045+Math.sin(elapsed*1.15)*.00045);tree.position.y+=(treeYTarget-tree.position.y)*.045;
+   for(const bulb of lightBulbs){const twinkle=.5+.5*Math.sin(elapsed*bulb.speed+bulb.phase);if(bulb.material)bulb.material.emissiveIntensity=.32+twinkle*1.45;if(bulb.light)bulb.light.intensity=.35+twinkle*2.1;}
+   for(const meteor of shootingStars){
+    if(meteor.life<=0){meteor.wait-=dt;if(meteor.wait<=0){meteor.x=rand(-8,9);meteor.y=rand(6,10);meteor.z=rand(-9,-6);meteor.vx=-rand(4,7);meteor.vy=-rand(1.2,2.5);meteor.life=rand(.65,1.1);meteor.line.visible=true;}}
+    if(meteor.life>0){meteor.life-=dt;meteor.x+=meteor.vx*dt;meteor.y+=meteor.vy*dt;const p=meteor.line.geometry.attributes.position.array;p[0]=meteor.x;p[1]=meteor.y;p[2]=meteor.z;p[3]=meteor.x+1.35;p[4]=meteor.y+.42;p[5]=meteor.z;meteor.line.geometry.attributes.position.needsUpdate=true;meteor.line.material.opacity=Math.min(1,meteor.life/.18)*.9;if(meteor.life<=0){meteor.line.visible=false;meteor.wait=rand(2,5.5);}}
+   }
    star.rotation.y=elapsed*.35;star.rotation.z=Math.sin(elapsed*1.2)*.08;goldLight.intensity=88+Math.sin(elapsed*2)*10;
    treeMat.opacity=.8+Math.sin(elapsed*2.5)*.12;spiral.rotation.y=-elapsed*.08;
    for(let i=0;i<snowCount;i++){const p=i*3;snowPos[p+1]-=snowVel[i]*dt;snowPos[p]+=Math.sin(elapsed*.7+i)*dt*.12;if(snowPos[p+1]<-1){snowPos[p+1]=11;snowPos[p]=rand(-10,10)}}
@@ -275,11 +302,11 @@ async function start3D(){
  animate();
  threeReady=true;
  threeControl={
-  startTree(){treeStarted=true;build=0;treeScaleTarget=.89;treeYTarget=0;gift.visible=false;moveCamera(treePosCam,treeLook)},
-  showGift(){gift.visible=true;gift.scale.setScalar(.001);lidPivot.rotation.x=0;giftGlow.intensity=9;moveCamera(giftPosCam,giftLook)},
+  startTree(){tree.visible=true;treeStarted=true;build=0;treeScaleTarget=innerWidth<600?.82:.89;treeYTarget=0;gift.visible=false;moveCamera(treePosCam,treeLook)},
+  showGift(){tree.visible=false;gift.visible=true;gift.scale.setScalar(.001);lidPivot.rotation.x=0;giftGlow.intensity=9;moveCamera(giftPosCam,giftLook)},
   openGift(){lidPivot.rotation.x=-2.15;giftGlow.intensity=95;launchBurst()},
-  showLetter(){giftGlow.intensity=0;moveCamera(treePosCam,treeLook)},
-  reset(){treeStarted=false;build=0;treeScaleTarget=.70;treeYTarget=-1.75;treeGeo.setDrawRange(0,0);gift.visible=false;gift.scale.setScalar(.001);lidPivot.rotation.x=0;burstStarted=false;burstAge=99;burstPoints.material.opacity=0;burstGeo.setDrawRange(0,0);giftGlow.intensity=0;tree.rotation.set(0,0,0);targetY=targetX=0;moveCamera(homePos,homeLook)}
+  showLetter(){tree.visible=false;giftGlow.intensity=0;moveCamera(treePosCam,treeLook)},
+  reset(){tree.visible=false;treeStarted=false;build=0;treeScaleTarget=.70;treeYTarget=-1.75;treeGeo.setDrawRange(0,0);gift.visible=false;gift.scale.setScalar(.001);lidPivot.rotation.x=0;burstStarted=false;burstAge=99;burstPoints.material.opacity=0;burstGeo.setDrawRange(0,0);giftGlow.intensity=0;tree.rotation.set(0,0,0);targetY=targetX=0;moveCamera(homePos,homeLook)}
  };
  if(stage==='tree')threeControl.startTree();else if(stage==='gift')threeControl.showGift();
 }
@@ -301,7 +328,7 @@ const music=$('music'),musicBtn=$('musicBtn');
 let musicOn=false,fadeToken=0;
 async function startMusic(){
  try{
-  await music.play();musicOn=true;musicBtn.textContent='♫ TẮT NHẠC';musicBtn.setAttribute('aria-pressed','true');
+  await music.play();musicOn=true;musicBtn.textContent='TẮT NHẠC';musicBtn.setAttribute('aria-pressed','true');
   const token=++fadeToken;music.volume=0;const target=.42,start=performance.now();
   function fade(now){if(token!==fadeToken)return;music.volume=Math.min(target,(now-start)/900*target);if(music.volume<target)requestAnimationFrame(fade)}
   requestAnimationFrame(fade);
@@ -310,7 +337,7 @@ async function startMusic(){
 function stopMusic(){
  const token=++fadeToken,start=performance.now(),from=music.volume;
  function fade(now){if(token!==fadeToken)return;music.volume=Math.max(0,from*(1-(now-start)/450));if(music.volume>0)requestAnimationFrame(fade);else{music.pause();music.currentTime=0}}
- requestAnimationFrame(fade);musicOn=false;musicBtn.textContent='♫ BẬT NHẠC';musicBtn.setAttribute('aria-pressed','false');
+ requestAnimationFrame(fade);musicOn=false;musicBtn.textContent='BẬT NHẠC';musicBtn.setAttribute('aria-pressed','false');
 }
 musicBtn.addEventListener('click',()=>{if(musicOn)stopMusic();else startMusic()});
 
@@ -347,8 +374,9 @@ $('openGiftBtn').addEventListener('click',()=>{
  },1450);
 });
 $('restartBtn').addEventListener('click',()=>{
+ opening=false;
  if(threeReady)threeControl.reset();
  $('openGiftBtn').disabled=false;$('openGiftBtn').textContent='MỞ HỘP QUÀ ♥';$('giftFallback').style.display='none';$('giftFallback').classList.remove('open');
  $('letterCard').classList.remove('open');setStage('intro');
 });
-music.addEventListener('error',()=>{musicOn=false;musicBtn.textContent='♫ NHẠC KHÔNG TẢI ĐƯỢC';musicBtn.setAttribute('aria-pressed','false')});
+music.addEventListener('error',()=>{musicOn=false;musicBtn.textContent='NHẠC KHÔNG TẢI ĐƯỢC';musicBtn.setAttribute('aria-pressed','false')});
