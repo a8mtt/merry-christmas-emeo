@@ -306,7 +306,8 @@ async function start3D(){
   for(let i=0;i<burstCount;i++){const a=rand(0,Math.PI*2),z=rand(-1,1),v=rand(1.1,4.1),s=Math.sqrt(1-z*z);burstPos[i*3]=0;burstPos[i*3+1]=1.35;burstPos[i*3+2]=2.6;burstVel[i*3]=Math.cos(a)*s*v;burstVel[i*3+1]=z*v+rand(.3,1.7);burstVel[i*3+2]=Math.sin(a)*s*v}
   burstGeo.attributes.position.needsUpdate=true;burstGeo.setDrawRange(0,burstCount);burstPoints.material.opacity=1;burstAge=0;burstStarted=true;
  }
- let build=0,treeStarted=false,dragging=false,lastX=0,lastY=0,targetY=0,targetX=0,treeRotationEnabled=true;
+ let build=0,treeStarted=false,dragging=false,lastX=0,lastY=0,targetY=0,targetX=0,treeRotationEnabled=true,treeScaleTarget=.70,treeYTarget=-1.75;
+ tree.scale.setScalar(treeScaleTarget);tree.position.y=treeYTarget;
  const clock=new THREE.Clock();
  world.addEventListener('pointerdown',e=>{if(stage!=='tree')return;dragging=true;lastX=e.clientX;lastY=e.clientY;world.classList.add('dragging');world.setPointerCapture?.(e.pointerId)});
  world.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;targetY+=dx*.006;targetX=Math.max(-.22,Math.min(.22,targetX+dy*.002))});
@@ -322,7 +323,7 @@ async function start3D(){
   if(!reduceMotion){
    if(treeStarted)build=Math.min(1,build+dt*.34);
    tree.rotation.y+=(targetY-tree.rotation.y)*.055;if(!dragging&&stage==='tree'&&treeRotationEnabled)targetY+=dt*.095;
-   tree.rotation.x+=(targetX-tree.rotation.x)*.055;tree.scale.setScalar(.89+Math.sin(elapsed*1.15)*.01);
+   tree.rotation.x+=(targetX-tree.rotation.x)*.055;tree.scale.setScalar(tree.scale.x+(treeScaleTarget-tree.scale.x)*.045+Math.sin(elapsed*1.15)*.00045);tree.position.y+=(treeYTarget-tree.position.y)*.045;
    star.rotation.y=elapsed*.35;star.rotation.z=Math.sin(elapsed*1.2)*.08;goldLight.intensity=88+Math.sin(elapsed*2)*10;
    treeMat.opacity=.8+Math.sin(elapsed*2.5)*.12;spiral.rotation.y=-elapsed*.08;
    for(let i=0;i<snowCount;i++){const p=i*3;snowPos[p+1]-=snowVel[i]*dt;snowPos[p]+=Math.sin(elapsed*.7+i)*dt*.12;if(snowPos[p+1]<-1){snowPos[p+1]=11;snowPos[p]=rand(-10,10)}}
@@ -337,11 +338,11 @@ async function start3D(){
  animate();
  threeReady=true;
  threeControl={
-  startTree(){treeStarted=true;build=0;gift.visible=false;moveCamera(treePosCam,treeLook)},
+  startTree(){treeStarted=true;build=0;treeScaleTarget=.89;treeYTarget=0;gift.visible=false;moveCamera(treePosCam,treeLook)},
   showGift(){gift.visible=true;gift.scale.setScalar(.001);lidPivot.rotation.x=0;giftGlow.intensity=9;moveCamera(giftPosCam,giftLook)},
   openGift(){lidPivot.rotation.x=-2.15;giftGlow.intensity=95;launchBurst()},
   showLetter(){giftGlow.intensity=0;moveCamera(treePosCam,treeLook)},
-  reset(){treeStarted=false;build=0;treeGeo.setDrawRange(0,0);gift.visible=false;gift.scale.setScalar(.001);lidPivot.rotation.x=0;burstStarted=false;burstAge=99;burstPoints.material.opacity=0;burstGeo.setDrawRange(0,0);giftGlow.intensity=0;tree.rotation.set(0,0,0);targetY=targetX=0;moveCamera(homePos,homeLook)}
+  reset(){treeStarted=false;build=0;treeScaleTarget=.70;treeYTarget=-1.75;treeGeo.setDrawRange(0,0);gift.visible=false;gift.scale.setScalar(.001);lidPivot.rotation.x=0;burstStarted=false;burstAge=99;burstPoints.material.opacity=0;burstGeo.setDrawRange(0,0);giftGlow.intensity=0;tree.rotation.set(0,0,0);targetY=targetX=0;moveCamera(homePos,homeLook)}
  };
  if(stage==='tree')threeControl.startTree();else if(stage==='gift')threeControl.showGift();
 }
